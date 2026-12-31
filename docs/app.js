@@ -195,7 +195,7 @@ function show(id) {
   current = id;
   const t = TOOLS[id];
   paint();
-  status("Ready");
+  status(core.touched ? "Ready" : "Drag it, tap it or hold it");
   $("panel").classList.remove("enter");
   void $("panel").offsetWidth; // restarts the entrance animation
   $("panel").classList.add("enter");
@@ -345,7 +345,7 @@ $("form").onsubmit = async (e) => {
     if (mine.signal.aborted) {
       if (request === mine) status("Stopped");
     } else {
-      status("Ready");
+      status(core.touched ? "Ready" : "Drag it, tap it or hold it");
       fail(err.message);
     }
   } finally {
@@ -489,7 +489,7 @@ $("mic").onclick = () => {
         ready = goAfter;
       } catch (err) {
         if (mine.signal.aborted) return;
-        status("Ready");
+        status(core.touched ? "Ready" : "Drag it, tap it or hold it");
         fail(err.message);
       }
       dictation = null;

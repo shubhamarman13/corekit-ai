@@ -18,7 +18,9 @@ main, footer { position: relative; z-index: 1; width: min(1320px, 100% - 40px); 
 .work { grid-area: work; }
 .stage { grid-area: stage; position: relative; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 20%, transparent), transparent); }
 .app .stage { position: sticky; top: 0; height: 100vh; height: 100svh; max-height: 900px; margin-top: -32px; }
-#status { position: absolute; left: 0; right: 0; bottom: 28px; margin: 0; text-align: center; color: var(--soft); }
+.stage { touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.stage:active { cursor: grabbing; }
+#status { pointer-events: none; position: absolute; left: 0; right: 0; bottom: 28px; margin: 0; text-align: center; color: var(--soft); }
 
 h1 { margin: 0 0 0 -4px; font-size: clamp(60px, 8.4vw, 122px); line-height: .86; letter-spacing: -.035em; white-space: nowrap; }
 #word { display: flex; }

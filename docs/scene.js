@@ -1,5 +1,6 @@
 // The 3D core: one particle cloud that takes a shape for each tool, spins into a knot while the AI
 // works, bursts when the answer arrives and moves with the voice while recording.
+// Drag spins it, a tap sends a wave through it, holding pulls the points to the finger.
 // It reads window.core (set by app.js) on every frame.
 import * as THREE from "./vendor/three.module.min.js";
 
@@ -101,8 +102,9 @@ const shapes = {
 const cloudVertex = `
   attribute vec3 to;
   attribute float seed;
-  uniform float mixv, time, size, level, burst, think;
-  uniform vec2 mouse;
+  uniform float mixv, time, size, level, burst, think, reach, pull;
+  uniform vec2 mouse, grip;
+  uniform vec3 shock; // where a tap landed, and seconds since
   varying float glow;
   void main() {
     float m = smoothstep(seed * .45, seed * .45 + .55, mixv);
@@ -115,14 +117,22 @@ const cloudVertex = `
     vec4 world = modelMatrix * vec4(p, 1.);
     vec2 away = world.xy - mouse;
     float d = length(away);
-    float push = smoothstep(1.3, 0., d);
-    world.xy += away / max(d, .001) * push * .8;
-    world.z += push;
+    float push = smoothstep(reach, 0., d) * (1. - pull);
+    world.xy += away / max(d, .001) * push * reach * .75;
+    world.z += push * reach * .6;
+    vec2 out2 = world.xy - shock.xy;
+    float far = length(out2);
+    float ring = exp(-pow((far - shock.z * reach * 5.5) / (reach * .5), 2.)) * exp(-shock.z * 1.6);
+    world.xy += out2 / max(far, .001) * ring * reach * .9;
+    world.z += ring * reach * .9;
+    float swirl = time * (2.5 + seed * 3.) + seed * 6.2832;
+    vec2 orbit = grip + vec2(cos(swirl), sin(swirl)) * reach * (.12 + fract(seed * 17.) * .75);
+    world.xy = mix(world.xy, orbit, pull * (.35 + .6 * fract(seed * 7.)));
     vec4 view = viewMatrix * world;
     float spark = step(.955, seed) * (1. + sin(time * 3. + seed * 400.));
-    glow = clamp(push + burst + level * .6 + .12 + spark * .5 + smoothstep(-12., -8., view.z) * .35, 0., 1.);
+    glow = clamp(push * .3 + ring * .6 + pull * .25 + burst + level * .6 + .12 + spark * .5 + smoothstep(-12., -8., view.z) * .35, 0., 1.);
     gl_Position = projectionMatrix * view;
-    gl_PointSize = size * (.65 + seed * .8 + push * 1.3 + spark * .5) * (10. / -view.z);
+    gl_PointSize = size * (.65 + seed * .8 + push * .4 + ring * .7 + spark * .5) * (10. / -view.z);
   }
 `;
 const cloudFragment = `
@@ -160,6 +170,8 @@ const heartFragment = `
   }
 `;
 
+const HOLD = 260; // ms before a press starts pulling the points in
+
 function start() {
   const box = document.getElementById("scene");
   let renderer;
@@ -188,7 +200,7 @@ function start() {
   geo.setAttribute("seed", new THREE.BufferAttribute(seeds, 1));
   const color = new THREE.Color("#ff7a59");
   const shared = { time: { value: 0 }, level: { value: 0 }, think: { value: 0 }, color: { value: color } };
-  const u = { ...shared, mixv: { value: 0 }, size: { value: 2 }, burst: { value: 0 }, alpha: { value: 1 }, mouse: { value: new THREE.Vector2(99, 99) } };
+  const u = { ...shared, mixv: { value: 0 }, size: { value: 2 }, burst: { value: 0 }, alpha: { value: 1 }, mouse: { value: new THREE.Vector2(99, 99) }, grip: { value: new THREE.Vector2() }, shock: { value: new THREE.Vector3(0, 0, 99) }, reach: { value: 1 }, pull: { value: 0 } };
   // Additive light, with the alpha adding up too so every browser shows the same brightness.
   const look = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
   const cloud = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: cloudVertex, fragmentShader: cloudFragment, ...look }));
@@ -218,6 +230,41 @@ function start() {
     mouse.set((e.clientX - W / 2) * k, (H / 2 - e.clientY) * k);
   };
   const gone = (e) => e.pointerType !== "mouse" && mouse.set(99, 99);
+  const stages = [...document.querySelectorAll("[data-stage]")];
+  // Drag, tap and hold on the core itself. Up and down swipes on a phone still scroll the page.
+  let held = null; // { id, x, y, t, moved }
+  let rot = 0, lean = 0, spinY = 0, spinX = 0;
+  for (const el of stages) {
+    el.addEventListener("pointerdown", (e) => {
+      if (held || e.button) return;
+      held = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 };
+      spinX = spinY = 0;
+      el.setPointerCapture(e.pointerId);
+      window.core.touched = true;
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (held?.id !== e.pointerId) return;
+      const dx = e.clientX - held.x, dy = e.clientY - held.y;
+      const now = performance.now(), dt = Math.max(8, now - (held.last || now - 16)) / 1000;
+      Object.assign(held, { x: e.clientX, y: e.clientY, last: now, far: held.far + Math.hypot(dx, dy) });
+      const turn = (Math.PI * 1.3) / Math.min(el.clientWidth, el.clientHeight);
+      rot += dx * turn;
+      lean = Math.max(-1.3, Math.min(1.3, lean + dy * turn));
+      spinY += ((dx * turn) / dt - spinY) * 0.4;
+      spinX += ((dy * turn) / dt - spinX) * 0.4;
+    });
+    const drop = (e) => {
+      if (held?.id !== e.pointerId) return;
+      const { far, t, last } = held;
+      held = null;
+      if (performance.now() - (last || 0) > 90) spinX = spinY = 0; // stopped before letting go
+      if (e.type !== "pointerup" || far > 10) return;
+      u.shock.value.set((e.clientX - W / 2) * k, (H / 2 - e.clientY) * k, 0);
+      if (performance.now() - t > HOLD) u.burst.value = 0.7;
+    };
+    el.addEventListener("pointerup", drop);
+    el.addEventListener("pointercancel", drop);
+  }
   window.addEventListener("pointermove", point);
   window.addEventListener("pointerdown", point);
   window.addEventListener("pointerup", gone);
@@ -240,7 +287,6 @@ function start() {
   }
 
   // The core sits on whichever [data-stage] element is nearest the middle of the screen.
-  const stages = [...document.querySelectorAll("[data-stage]")];
   const target = { x: 0, y: 0, s: 0.6, dim: 1 };
   const place = () => {
     let best = Infinity;
@@ -262,8 +308,8 @@ function start() {
   group.position.set(target.x, target.y, 0);
   group.scale.setScalar(target.s);
 
-  let rot = 0;
   let last = performance.now();
+  let sway = 0;
   const wanted = new THREE.Color();
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.5 : 1;
   function tick(t) {
@@ -299,10 +345,26 @@ function start() {
     heart.scale.setScalar(0.35 + hu.alpha.value * (thinking ? 0.45 : 0.65));
     heart.visible = hu.alpha.value > 0.01;
 
-    if (now === "home" || thinking) rot += dt * (thinking ? 2.6 : 0.28) * calm;
-    else rot += (Math.round(rot / (Math.PI * 2)) * Math.PI * 2 - rot) * ease;
+    const free = now === "home" || thinking;
+    if (!held) {
+      rot += spinY * dt;
+      lean += spinX * dt;
+      spinY *= Math.exp(-dt * (free ? 1.1 : 2.2));
+      spinX *= Math.exp(-dt * 3);
+      lean -= lean * (1 - Math.exp(-dt * 1.8));
+      if (free) rot += dt * (thinking ? 2.6 : 0.28) * calm;
+      // Flat pictures turn back to face the front once the spin has died down.
+      else if (Math.abs(spinY) < 2) rot += (Math.round(rot / (Math.PI * 2)) * Math.PI * 2 - rot) * ease * 0.6;
+    }
+    const pulling = held && held.far < 14 && t - held.t > HOLD;
+    if (held) u.grip.value.set((held.x - W / 2) * k, (H / 2 - held.y) * k);
+    u.pull.value += ((pulling ? 1 : 0) - u.pull.value) * (1 - Math.exp(-dt * (pulling ? 3.5 : 7)));
+    u.shock.value.z += dt;
+    u.reach.value = group.scale.x * 1.5;
     cloud.rotation.y = rot + tilt.x * 0.3 + (showHeart ? 0 : Math.sin(shared.time.value * 0.7) * 0.42);
-    cloud.rotation.x += (-tilt.y * 0.2 + (thinking ? Math.sin(rot * 0.4) * 0.5 : 0) - cloud.rotation.x) * ease;
+    sway += (-tilt.y * 0.2 + (thinking ? Math.sin(rot * 0.4) * 0.5 : 0) - sway) * ease;
+    cloud.rotation.x = sway + lean;
+    heart.rotation.set(cloud.rotation.x, cloud.rotation.y, 0);
     u.mouse.value.lerp(mouse, mouse.x > 90 || u.mouse.value.x > 90 ? 1 : 0.2);
     renderer.render(scene, camera);
   }
