@@ -65,8 +65,17 @@ const drawn = (draw) => (n) => {
 const line = (c, ...p) => p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
 const glyph = (text, font) =>
   drawn((c) => {
+    // Centred by the ink, not the font's line box, and shrunk if it would leave the drawing.
     c.font = font;
-    c.fillText(text, 120, 126);
+    c.textAlign = "left";
+    c.textBaseline = "alphabetic";
+    const m = c.measureText(text);
+    const wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    const high = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    const fit = Math.min(1, 210 / wide, 200 / high);
+    c.translate(120, 120);
+    c.scale(fit, fit);
+    c.fillText(text, m.actualBoundingBoxLeft - wide / 2, m.actualBoundingBoxAscent - high / 2);
   });
 
 const shapes = {
@@ -130,7 +139,7 @@ const cloudVertex = `
     world.xy = mix(world.xy, orbit, pull * (.35 + .6 * fract(seed * 7.)));
     vec4 view = viewMatrix * world;
     float spark = step(.955, seed) * (1. + sin(time * 3. + seed * 400.));
-    glow = clamp(push * .3 + ring * .6 + pull * .25 + burst + level * .6 + .12 + spark * .5 + smoothstep(-12., -8., view.z) * .35, 0., 1.);
+    glow = clamp(push * .3 + ring * .25 + pull * .2 + burst + level * .6 + .12 + spark * .5 + smoothstep(-12., -8., view.z) * .35, 0., 1.);
     gl_Position = projectionMatrix * view;
     gl_PointSize = size * (.65 + seed * .8 + push * .4 + ring * .7 + spark * .5) * (10. / -view.z);
   }
