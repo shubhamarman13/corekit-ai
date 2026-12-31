@@ -1,85 +1,84 @@
 "use strict";
 
-const LANG_HI_EN = ["lang", "जवाब की भाषा", { hi: "हिंदी", en: "English" }];
-const LANG_EN_HI = ["lang", "जवाब की भाषा", { en: "English", hi: "हिंदी" }];
+const LANG = ["lang", "Reply language", { en: "English", hi: "Hindi" }];
 
 // Option values must match the ones in worker/src/index.js.
 const TOOLS = {
   summary: {
-    name: "सारांश", title: "लंबे टेक्स्ट का सारांश", go: "सारांश बनाएँ",
-    about: "लेख, नोट्स या मैसेज डालें, छोटा सार पाएँ।", label: "टेक्स्ट यहाँ डालें",
+    name: "Summary", title: "Summarise text", go: "Summarise",
+    about: "Paste an article, notes or a message and get the short version.", label: "Your text",
     options: [
-      ["length", "कैसा सारांश", { short: "छोटा (2-3 वाक्य)", points: "पॉइंट में", long: "विस्तार से" }],
-      ["lang", "जवाब की भाषा", { same: "टेक्स्ट वाली भाषा", hi: "हिंदी", en: "English" }],
+      ["length", "Style", { short: "Short (2-3 sentences)", points: "Bullet points", long: "Detailed" }],
+      ["lang", "Reply language", { same: "Same as the text", en: "English", hi: "Hindi" }],
     ],
   },
   translate: {
-    name: "अनुवाद", title: "हिंदी-अंग्रेज़ी अनुवाद", go: "अनुवाद करें",
-    about: "हिंदी देवनागरी या रोमन, दोनों में लिख सकते हैं।", label: "जिसका अनुवाद करना है",
-    options: [["dir", "किससे किसमें", { "hi-en": "हिंदी से English", "en-hi": "English से हिंदी" }]],
+    name: "Translate", title: "Hindi-English translation", go: "Translate",
+    about: "Hindi can be typed in Devanagari or in English letters.", label: "Text to translate",
+    options: [["dir", "Direction", { "hi-en": "Hindi to English", "en-hi": "English to Hindi" }]],
   },
   grammar: {
-    name: "ग्रामर सुधार", title: "ग्रामर सुधारें", go: "सुधारें",
-    about: "गलतियाँ ठीक कराएँ या पूरा टेक्स्ट बेहतर ढंग से लिखवाएँ।", label: "अपना टेक्स्ट डालें",
-    options: [["style", "कितना बदलना है", { fix: "सिर्फ़ गलतियाँ ठीक करें", pro: "प्रोफ़ेशनल बनाएँ", simple: "आसान और छोटा बनाएँ" }]],
+    name: "Grammar", title: "Fix grammar", go: "Fix it",
+    about: "Correct the mistakes, or have the whole text rewritten.", label: "Your text",
+    options: [["style", "How much to change", { fix: "Only fix mistakes", pro: "Make it professional", simple: "Make it short and simple" }]],
   },
   quiz: {
-    name: "क्विज़", title: "क्विज़ बनाएँ", go: "क्विज़ बनाएँ",
-    about: "टॉपिक लिखें या पढ़ाई के नोट्स डालें, फिर यहीं क्विज़ खेलें।", label: "टॉपिक या नोट्स",
+    name: "Quiz", title: "Make a quiz", go: "Make quiz",
+    about: "Enter a topic or paste your study notes, then play the quiz here.", label: "Topic or notes",
     options: [
-      ["count", "कितने सवाल", { 5: "5", 10: "10" }],
-      ["level", "कितना कठिन", { easy: "आसान", medium: "मध्यम", hard: "कठिन" }],
-      LANG_HI_EN,
+      ["count", "Questions", { 5: "5", 10: "10" }],
+      ["level", "Difficulty", { easy: "Easy", medium: "Medium", hard: "Hard" }],
+      LANG,
     ],
   },
   email: {
-    name: "ईमेल और मैसेज", title: "ईमेल या मैसेज लिखवाएँ", go: "लिखें",
-    about: "बस बताएँ किसे और किस बारे में लिखना है।", label: "किसे, और क्या कहना है",
+    name: "Email and message", title: "Write an email or message", go: "Write",
+    about: "Say who it is for and what it is about.", label: "Who is it for, and what should it say?",
     options: [
-      ["kind", "क्या लिखना है", { email: "ईमेल", message: "WhatsApp मैसेज", letter: "अर्ज़ी (application)" }],
-      ["tone", "अंदाज़", { formal: "औपचारिक", friendly: "दोस्ताना", firm: "सख़्त पर शालीन" }],
-      LANG_EN_HI,
+      ["kind", "Type", { email: "Email", message: "WhatsApp message", letter: "Formal application" }],
+      ["tone", "Tone", { formal: "Formal", friendly: "Friendly", firm: "Firm but polite" }],
+      LANG,
     ],
   },
   bio: {
-    name: "बायोडाटा और बायो", title: "बायोडाटा या प्रोफ़ाइल बायो", go: "बनाएँ",
-    about: "अपनी असली जानकारी लिखें। जो नहीं लिखेंगे, वह [ ] में खाली रहेगा।", label: "पढ़ाई, काम, स्किल, प्रोजेक्ट",
+    name: "Resume and bio", title: "Write a resume or profile bio", go: "Create",
+    about: "Use your real details. Anything missing is left in [ ] for you to fill in.", label: "Education, work, skills, projects",
     options: [
-      ["kind", "क्या बनाना है", { resume: "बायोडाटा (resume)", linkedin: "LinkedIn प्रोफ़ाइल", social: "Instagram/YouTube बायो" }],
-      LANG_EN_HI,
+      ["kind", "Type", { resume: "Resume", linkedin: "LinkedIn profile", social: "Instagram/YouTube bio" }],
+      LANG,
     ],
   },
   voice: {
-    name: "बोलकर लिखें", title: "आवाज़ से टेक्स्ट", go: "टेक्स्ट में बदलें",
-    about: "बोलें या ऑडियो फ़ाइल डालें, लिखा हुआ टेक्स्ट पाएँ।",
-    options: [["lang", "किस भाषा में बोलेंगे", { auto: "अपने आप पहचानें", hi: "हिंदी", en: "English" }]],
+    name: "Voice to text", title: "Voice to text", go: "Convert to text",
+    about: "Speak or choose an audio file and get it as text.",
+    options: [["lang", "Spoken language", { auto: "Detect automatically", en: "English", hi: "Hindi" }]],
   },
   script: {
-    name: "वीडियो स्क्रिप्ट", title: "वीडियो स्क्रिप्ट और आइडिया", go: "बनाएँ",
-    about: "Short, Reel या लंबे वीडियो के लिए।", label: "वीडियो किस बारे में है",
+    name: "Video script", title: "Video scripts and ideas", go: "Create",
+    about: "For Shorts, Reels or long videos.", label: "What is the video about?",
     options: [
-      ["kind", "क्या चाहिए", { short: "Short/Reel स्क्रिप्ट", long: "लंबे वीडियो की रूपरेखा", ideas: "10 वीडियो आइडिया" }],
-      ["lang", "जवाब की भाषा", { hi: "हिंदी", hinglish: "Hinglish", en: "English" }],
+      ["kind", "Type", { short: "Short/Reel script", long: "Long video outline", ideas: "10 video ideas" }],
+      ["lang", "Reply language", { en: "English", hi: "Hindi", hinglish: "Hinglish" }],
     ],
   },
   hashtags: {
-    name: "हैशटैग", title: "हैशटैग और कीवर्ड", go: "सुझाव पाएँ",
-    about: "ये AI के सुझाव हैं, ट्रेंड या सर्च के आँकड़े नहीं।", label: "पोस्ट या वीडियो किस बारे में है",
-    options: [["platform", "प्लेटफ़ॉर्म", { instagram: "Instagram", youtube: "YouTube", linkedin: "LinkedIn" }]],
+    name: "Hashtags", title: "Hashtags and keywords", go: "Suggest",
+    about: "These are AI suggestions, not trend or search data.", label: "What is the post or video about?",
+    options: [["platform", "Platform", { instagram: "Instagram", youtube: "YouTube", linkedin: "LinkedIn" }]],
   },
 };
 
 const ERRORS = {
-  empty: "पहले कुछ लिखें या ऑडियो चुनें।",
-  too_long: "टेक्स्ट 5000 अक्षरों से छोटा रखें।",
-  audio_too_big: "ऑडियो 10 MB से छोटा रखें।",
-  no_speech: "ऑडियो में आवाज़ समझ नहीं आई। माइक के पास बोलकर दोबारा रिकॉर्ड करें।",
-  slow_down: "आपने एक मिनट में कई बार भेजा है। एक मिनट रुककर फिर कोशिश करें।",
-  ai_limit: "मुफ़्त AI की सीमा अभी पूरी हो गई है। थोड़ी देर बाद या कल फिर कोशिश करें।",
-  no_key: "वेबसाइट का AI अभी जुड़ा नहीं है।",
-  bad_key: "वेबसाइट की AI key काम नहीं कर रही।",
-  offline: "सर्वर तक बात नहीं पहुँची। इंटरनेट देखकर फिर कोशिश करें।",
-  other: "जवाब नहीं बन पाया। एक बार फिर कोशिश करें।",
+  empty: "Enter some text or choose audio first.",
+  too_long: "Keep the text under 5000 characters.",
+  audio_too_big: "Keep the audio under 10 MB.",
+  no_speech: "No speech was recognised. Record again closer to the microphone.",
+  slow_down: "Too many requests in one minute. Wait a minute and try again.",
+  ai_limit: "The free AI limit is used up for now. Try again later or tomorrow.",
+  no_key: "The AI is not connected to this website yet.",
+  bad_key: "The website's AI key is not working.",
+  offline: "Could not reach the server. Check your internet and try again.",
+  other: "Could not create a reply. Please try again.",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -150,7 +149,7 @@ async function call(path, init) {
 
 function showQuiz(questions) {
   copyText = questions
-    .map((q, i) => `${i + 1}. ${q.q}\n${q.options.map((o, n) => `   ${"ABCD"[n]}) ${o}`).join("\n")}\n   उत्तर: ${"ABCD"[q.answer]}`)
+    .map((q, i) => `${i + 1}. ${q.q}\n${q.options.map((o, n) => `   ${"ABCD"[n]}) ${o}`).join("\n")}\n   Answer: ${"ABCD"[q.answer]}`)
     .join("\n\n");
   let done = 0;
   let score = 0;
@@ -165,8 +164,8 @@ function showQuiz(questions) {
         buttons[q.answer].classList.add("right");
         if (n === q.answer) score++;
         else b.classList.add("wrong");
-        set.append(el("p", { className: "why", textContent: (n === q.answer ? "सही! " : "गलत। ") + q.why }));
-        if (++done === questions.length) total.textContent = `आपका स्कोर: ${score} / ${questions.length}`;
+        set.append(el("p", { className: "why", textContent: (n === q.answer ? "Correct! " : "Wrong. ") + q.why }));
+        if (++done === questions.length) total.textContent = `Your score: ${score} / ${questions.length}`;
       };
       return b;
     });
@@ -188,7 +187,7 @@ $("form").onsubmit = async (e) => {
 
   const mine = (request = new AbortController());
   $("go").disabled = true;
-  $("go").textContent = "बन रहा है…";
+  $("go").textContent = "Working…";
   $("result").hidden = true;
   try {
     let data;
@@ -211,7 +210,7 @@ $("form").onsubmit = async (e) => {
       copyText = data.text;
       $("output").textContent = data.text;
     }
-    $("copy").textContent = "कॉपी करें";
+    $("copy").textContent = "Copy";
     $("result").hidden = false;
     $("result").scrollIntoView({ block: "nearest", behavior: "smooth" });
   } catch (err) {
@@ -237,7 +236,7 @@ $("record").onclick = async () => {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
-    $("error").textContent = "माइक की इजाज़त नहीं मिली। ब्राउज़र में माइक चालू करें या ऑडियो फ़ाइल चुनें।";
+    $("error").textContent = "Microphone access was not allowed. Turn it on in the browser or choose an audio file.";
     $("error").hidden = false;
     return;
   }
@@ -246,7 +245,7 @@ $("record").onclick = async () => {
   let seconds = 0;
   recorder = new MediaRecorder(stream);
   recorder.ondataavailable = (e) => chunks.push(e.data);
-  const label = () => ($("record").textContent = `रोकें (${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")})`);
+  const label = () => ($("record").textContent = `Stop (${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")})`);
   const timer = setInterval(() => {
     seconds++;
     label();
@@ -256,7 +255,7 @@ $("record").onclick = async () => {
     clearInterval(timer);
     stream.getTracks().forEach((t) => t.stop());
     $("record").classList.remove("on");
-    $("record").textContent = "दोबारा रिकॉर्ड करें";
+    $("record").textContent = "Record again";
     $("audio").value = "";
     setAudio(new Blob(chunks, { type: recorder.mimeType }));
   };
@@ -270,9 +269,9 @@ $("text").oninput = updateCount;
 $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(copyText);
-    $("copy").textContent = "कॉपी हो गया";
+    $("copy").textContent = "Copied";
   } catch {
-    $("copy").textContent = "कॉपी नहीं हुआ";
+    $("copy").textContent = "Could not copy";
   }
 };
 
