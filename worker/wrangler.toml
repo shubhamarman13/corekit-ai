@@ -1,0 +1,17 @@
+name = "jhatpat-ai"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://shubhamarman13.github.io"
+CHAT_MODELS = "openai/gpt-oss-120b,openai/gpt-oss-20b"
+AUDIO_MODEL = "whisper-large-v3"
+
+# At most 6 requests a minute from one visitor.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 6, period = 60 }
+
+# GROQ_API_KEY is NOT written here. It is stored as a secret:
+#   npx wrangler secret put GROQ_API_KEY

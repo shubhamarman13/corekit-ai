@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>झटपट AI: रोज़ के काम के 9 टूल</title>
+<meta name="description" content="सारांश, अनुवाद, ग्रामर, क्विज़, ईमेल, बायोडाटा, आवाज़ से टेक्स्ट, वीडियो स्क्रिप्ट और हैशटैग, सब एक जगह।">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23232a63'/><path d='M18 4 8 18h7l-2 10 11-15h-7z' fill='%23ffb51f'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Mukta:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./">झटपट <span>AI</span></a>
+  <p>लिखने, समझने और बनाने के 9 टूल। लॉगिन की ज़रूरत नहीं।</p>
+</header>
+<main>
+  <nav id="tools" aria-label="टूल चुनें"></nav>
+  <section class="work" aria-labelledby="title">
+    <h1 id="title"></h1>
+    <p id="about"></p>
+    <form id="form">
+      <div id="options"></div>
+      <div id="textArea">
+        <label for="text" id="textLabel"></label>
+        <textarea id="text" rows="8" maxlength="5000"></textarea>
+        <div class="count" id="count"></div>
+      </div>
+      <div id="voiceArea" hidden>
+        <button type="button" id="record">रिकॉर्डिंग शुरू करें</button>
+        <label class="file">या ऑडियो फ़ाइल चुनें (10 MB तक)
+          <input type="file" id="audio" accept="audio/*,video/mp4,video/webm">
+        </label>
+        <audio id="player" controls hidden></audio>
+      </div>
+      <button type="submit" id="go"></button>
+    </form>
+    <p id="error" role="alert" hidden></p>
+    <div id="result" aria-live="polite" hidden>
+      <div class="bar"><h2>नतीजा</h2><button type="button" id="copy">कॉपी करें</button></div>
+      <div id="output"></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>आपका टेक्स्ट और ऑडियो जवाब बनाने के लिए Groq की AI सेवा को भेजा जाता है। पासवर्ड, आधार या बैंक की जानकारी न डालें।</p>
+  <p>AI से गलती हो सकती है, इसलिए ज़रूरी बातें खुद जाँच लें।</p>
+</footer>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
