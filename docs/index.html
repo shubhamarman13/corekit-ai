@@ -10,10 +10,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<script>
+// Opening animation (played by scene.js). The page always appears, even if the 3D cannot load.
+document.documentElement.classList.add("intro");
+window.endIntro = () => {
+  clearTimeout(window.introTimer);
+  document.documentElement.classList.remove("intro");
+};
+window.introTimer = setTimeout(window.endIntro, 5000);
+</script>
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
+<div id="spark" aria-hidden="true"></div>
 <main>
   <section class="app">
     <div class="intro">
@@ -67,8 +78,8 @@
   <p>Your text and audio are sent to Groq's AI service to create the reply. Do not enter passwords, Aadhaar or bank details.</p>
   <p>AI can make mistakes, so check anything important yourself. Free use has a daily limit shared by all visitors.</p>
 </footer>
-<script src="config.js?v=5"></script>
-<script src="app.js?v=5"></script>
-<script type="module" src="scene.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script type="module" src="scene.js?v=6"></script>
 </body>
 </html>

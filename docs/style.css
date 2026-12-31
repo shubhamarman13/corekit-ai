@@ -13,6 +13,19 @@ body { margin: 0; color: var(--ink); font: 400 17px/1.55 "Anek Devanagari", "Nir
 #scene canvas { display: block; }
 main, footer { position: relative; z-index: 1; width: min(1320px, 100% - 40px); margin-inline: auto; }
 
+/* Opening animation: the page waits, then rises in while the core flies to its place. */
+main, footer { transition: opacity .7s; }
+.intro > body { overflow: hidden; }
+.intro main, .intro footer { opacity: 0; visibility: hidden; transition: none; }
+.intro .app .intro, .intro .work { transform: translateY(40px); }
+.app .intro, .work { transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+.work { transition-delay: .08s; }
+/* A small light while the 3D is still downloading. */
+#spark { display: none; }
+.intro #spark { display: block; position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 24px 6px var(--c); animation: spark 1s ease-in-out infinite; }
+.intro.playing #spark { opacity: 0; animation: none; transition: opacity .3s; }
+@keyframes spark { 50% { transform: scale(.45); opacity: .5; } }
+
 .app { display: grid; grid-template: "intro stage" auto "work stage" 1fr / minmax(0, 600px) minmax(0, 1fr); column-gap: 48px; min-height: 100vh; min-height: 100svh; padding-block: 32px 72px; }
 .intro { grid-area: intro; }
 .work { grid-area: work; }

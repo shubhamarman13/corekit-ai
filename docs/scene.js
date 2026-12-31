@@ -1,6 +1,7 @@
 // The 3D core: one particle cloud that takes a shape for each tool, spins into a knot while the AI
 // works, bursts when the answer arrives and moves with the voice while recording.
 // Drag spins it, a tap sends a wave through it, holding pulls the points to the finger.
+// On opening it first plays a short film: a neural network that lights up and folds into the core.
 // It reads window.core (set by app.js) on every frame.
 import * as THREE from "./vendor/three.module.min.js";
 
@@ -34,6 +35,29 @@ function knot(n) {
     const a = rand(0, Math.PI * 2);
     const w = Math.sqrt(Math.random()) * 0.34;
     out.set([Math.cos(t) * r + Math.cos(a) * w, Math.sin(t) * r + Math.sin(a) * w, Math.sin((3 * t) / 2) * 1.1 + rand(-w, w)], i * 3);
+  }
+  return out;
+}
+
+// The network of the opening: layers of nodes, and the lines between neighbouring layers.
+const upright = window.innerWidth < window.innerHeight * 0.9;
+const net = (() => {
+  const layers = [4, 7, 9, 7, 4].map((count, l) =>
+    Array.from({ length: count }, (_, i) =>
+      new THREE.Vector3((l - 2) * 1.62 + rand(-0.18, 0.18), (i - (count - 1) / 2) * (upright ? 0.98 : 0.68) + rand(-0.1, 0.1), rand(-0.9, 0.9)),
+    ),
+  );
+  const links = [];
+  for (let l = 0; l < 4; l++) for (const a of layers[l]) for (const b of layers[l + 1]) if (Math.random() < 0.55) links.push([a, b]);
+  return { nodes: layers.flat(), links };
+})();
+function network(n) {
+  const out = new Float32Array(n * 3);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    if (i % 5 < 3) v.randomDirection().multiplyScalar(Math.random() < 0.75 ? 0.15 : 0.07).add(net.nodes[i % net.nodes.length]);
+    else v.lerpVectors(...net.links[i % net.links.length], Math.random());
+    v.toArray(out, i * 3);
   }
   return out;
 }
@@ -80,6 +104,7 @@ const glyph = (text, font) =>
 
 const shapes = {
   home: sphere,
+  net: network,
   think: knot,
   summary: drawn((c) => {
     line(c, [24, 40], [216, 40]); line(c, [24, 76], [216, 76]); line(c, [24, 112], [216, 112]);
@@ -108,13 +133,37 @@ const shapes = {
   hashtags: drawn((c) => { line(c, [96, 28], [74, 212]); line(c, [166, 28], [144, 212]); line(c, [38, 88], [212, 88]); line(c, [28, 152], [202, 152]); }),
 };
 
-const cloudVertex = `
+// Used by the points and the lines: colour changes along x, a light runs through at x = signal.
+const film = `
+  uniform float signal, prism;
+  vec3 hue(float x) { return .62 + .38 * cos(6.2832 * (x * .085 + vec3(0., .36, .62))); }
+  float run(float x) { return exp(-pow((x - signal) / .42, 2.)) * prism; }
+`;
+const lineVertex = film + `
+  uniform float reveal;
+  varying vec3 tint;
+  varying float light;
+  void main() {
+    float on = smoothstep(position.x, position.x + 1.2, reveal);
+    tint = hue(position.x);
+    light = on * (.34 + run(position.x) * .66);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+  }
+`;
+const lineFragment = `
+  uniform float alpha;
+  varying vec3 tint;
+  varying float light;
+  void main() { gl_FragColor = vec4(mix(tint, vec3(1.), light * light * .6), light * alpha); }
+`;
+const cloudVertex = film + `
   attribute vec3 to;
   attribute float seed;
   uniform float mixv, time, size, level, burst, think, reach, pull;
   uniform vec2 mouse, grip;
   uniform vec3 shock; // where a tap landed, and seconds since
   varying float glow;
+  varying vec3 tint;
   void main() {
     float m = smoothstep(seed * .45, seed * .45 + .55, mixv);
     vec3 p = mix(position, to, m);
@@ -123,6 +172,8 @@ const cloudVertex = `
     p += vec3(sin(time * 1.3 + p.y * 1.7), sin(time * 1.1 + p.x * 1.4), cos(time * .9 + p.x)) * (.045 + think * .07);
     p.y *= 1. + level * (.35 + .9 * abs(sin(p.x * 2.2 + time * 9.)));
     p += normalize(p + .001) * burst * (.4 + seed * 2.6);
+    tint = hue(p.x);
+    float lit = run(p.x);
     vec4 world = modelMatrix * vec4(p, 1.);
     vec2 away = world.xy - mouse;
     float d = length(away);
@@ -139,19 +190,20 @@ const cloudVertex = `
     world.xy = mix(world.xy, orbit, pull * (.35 + .6 * fract(seed * 7.)));
     vec4 view = viewMatrix * world;
     float spark = step(.955, seed) * (1. + sin(time * 3. + seed * 400.));
-    glow = clamp(push * .3 + ring * .25 + pull * .2 + burst + level * .6 + .12 + spark * .5 + smoothstep(-12., -8., view.z) * .35, 0., 1.);
+    glow = clamp(lit * .7 + push * .3 + ring * .25 + pull * .2 + burst + level * .6 + .12 + spark * .5 + smoothstep(-12., -8., view.z) * .35, 0., 1.);
     gl_Position = projectionMatrix * view;
-    gl_PointSize = size * (.65 + seed * .8 + push * .4 + ring * .7 + spark * .5) * (10. / -view.z);
+    gl_PointSize = size * (.65 + seed * .8 + push * .4 + lit * .8 + ring * .7 + spark * .5) * (10. / -view.z);
   }
 `;
 const cloudFragment = `
   uniform vec3 color;
-  uniform float alpha;
+  uniform float alpha, prism;
   varying float glow;
+  varying vec3 tint;
   void main() {
     float d = length(gl_PointCoord - .5);
     if (d > .5) discard;
-    gl_FragColor = vec4(mix(color, vec3(1.), glow * glow * .85), smoothstep(.5, .12, d) * alpha * (.45 + glow * .55));
+    gl_FragColor = vec4(mix(mix(color, tint, prism), vec3(1.), glow * glow * .85), smoothstep(.5, .12, d) * alpha * (.45 + glow * .55));
   }
 `;
 const heartVertex = `
@@ -187,12 +239,13 @@ function start() {
   try {
     renderer = new THREE.WebGLRenderer({ alpha: true, powerPreference: "low-power" });
   } catch {
+    window.endIntro();
     return; // no WebGL: the tools work without the picture
   }
   box.append(renderer.domElement);
   const small = window.innerWidth < 800;
   const n = small ? 4200 : 9000;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 60);
   camera.position.z = 10;
@@ -201,23 +254,32 @@ function start() {
   const cache = {};
   const shape = (id) => (cache[id] ??= shapes[id](n));
   const seeds = Float32Array.from({ length: n }, Math.random);
-  const from = new THREE.BufferAttribute(sphere(n).map((x) => x * 3), 3);
-  const to = new THREE.BufferAttribute(shape("home").slice(), 3);
+  // Skipped when the page has already appeared because the download was slow.
+  let opening = document.documentElement.classList.contains("intro") ? 0 : null; // seconds into the film
+  const to = new THREE.BufferAttribute(shape(opening === null ? "home" : "net").slice(), 3);
+  // The film starts from dust all over the screen, a plain visit from a far shell.
+  const from = new THREE.BufferAttribute(opening === null ? sphere(n).map((x) => x * 3) : Float32Array.from({ length: n * 3 }, (_, i) => rand(-1, 1) * [upright ? 3.4 : 6, upright ? 6 : 3.6, 2][i % 3]), 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", from);
   geo.setAttribute("to", to);
   geo.setAttribute("seed", new THREE.BufferAttribute(seeds, 1));
   const color = new THREE.Color("#ff7a59");
   const shared = { time: { value: 0 }, level: { value: 0 }, think: { value: 0 }, color: { value: color } };
-  const u = { ...shared, mixv: { value: 0 }, size: { value: 2 }, burst: { value: 0 }, alpha: { value: 1 }, mouse: { value: new THREE.Vector2(99, 99) }, grip: { value: new THREE.Vector2() }, shock: { value: new THREE.Vector3(0, 0, 99) }, reach: { value: 1 }, pull: { value: 0 } };
+  const u = { ...shared, mixv: { value: 0 }, size: { value: 2 }, burst: { value: 0 }, alpha: { value: 1 }, mouse: { value: new THREE.Vector2(99, 99) }, grip: { value: new THREE.Vector2() }, shock: { value: new THREE.Vector3(0, 0, 99) }, reach: { value: 1 }, pull: { value: 0 }, signal: { value: -9 }, prism: { value: opening === null ? 0 : 1 } };
   // Additive light, with the alpha adding up too so every browser shows the same brightness.
   const look = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
   const cloud = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: cloudVertex, fragmentShader: cloudFragment, ...look }));
   cloud.frustumCulled = false;
   const hu = { ...shared, alpha: { value: 0 } };
   const heart = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45, small ? 16 : 28), new THREE.ShaderMaterial({ uniforms: hu, vertexShader: heartVertex, fragmentShader: heartFragment, ...look }));
+  const wires = new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints(net.links.flat()),
+    new THREE.ShaderMaterial({ uniforms: { signal: u.signal, prism: u.prism, reveal: { value: -9 }, alpha: { value: 1 } }, vertexShader: lineVertex, fragmentShader: lineFragment, ...look }),
+  );
+  wires.frustumCulled = false;
+  wires.visible = opening !== null;
   const group = new THREE.Group();
-  group.add(cloud, heart);
+  group.add(cloud, heart, wires);
   scene.add(group);
 
   let W = 1, H = 1, k = 1;
@@ -279,7 +341,7 @@ function start() {
   window.addEventListener("pointerup", gone);
   window.addEventListener("pointercancel", gone);
 
-  let now = "home";
+  let now = opening === null ? "home" : "net";
   function morph(id) {
     now = id;
     const f = from.array;
@@ -298,6 +360,11 @@ function start() {
   // The core sits on whichever [data-stage] element is nearest the middle of the screen.
   const target = { x: 0, y: 0, s: 0.6, dim: 1 };
   const place = () => {
+    if (opening !== null) {
+      const fold = now === "home" ? 0.8 : 1;
+      Object.assign(target, { x: 0, y: 0, dim: 1, s: ((Math.min(W * 0.98, H * (upright ? 0.8 : 1.12)) * k) / 7.4) * fold });
+      return;
+    }
     let best = Infinity;
     for (const el of stages) {
       const r = el.getBoundingClientRect();
@@ -319,6 +386,33 @@ function start() {
 
   let last = performance.now();
   let sway = 0;
+
+  const finish = () => {
+    if (opening === null) return;
+    opening = null;
+    window.endIntro();
+    for (const e of ["pointerdown", "keydown", "wheel"]) window.removeEventListener(e, finish);
+  };
+  if (opening !== null) {
+    document.documentElement.classList.add("playing");
+    clearTimeout(window.introTimer);
+    window.introTimer = setTimeout(finish, 6000); // e.g. opened in a background tab
+    for (const e of ["pointerdown", "keydown", "wheel"]) window.addEventListener(e, finish, { passive: true });
+  }
+  // 0-1 s the network grows, 0.8-1.9 s two signals run through it, then it folds into the core.
+  function play(dt) {
+    const before = opening;
+    opening += dt;
+    const w = wires.material.uniforms;
+    w.reveal.value = -4.5 + opening * 8;
+    u.signal.value = opening < 0.8 ? -9 : -4.6 + (((opening - 0.8) / 0.55) % 1) * 9.2;
+    if (before < 1.9 && opening >= 1.9) {
+      u.burst.value = 0.35;
+      u.shock.value.set(0, 0, 0);
+    }
+    if (opening >= 2.8) finish();
+  }
+
   const wanted = new THREE.Color();
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.5 : 1;
   function tick(t) {
@@ -329,7 +423,15 @@ function start() {
     last = t;
     const core = window.core;
     const thinking = core.state === "thinking";
-    const id = thinking ? "think" : core.tool;
+    if (opening !== null) play(dt);
+    const id = opening !== null ? (opening < 1.9 ? "net" : "home") : thinking ? "think" : core.tool;
+    if (wires.visible) {
+      const a = wires.material.uniforms.alpha;
+      a.value += ((now === "net" ? 1 : 0) - a.value) * (1 - Math.exp(-dt * 9));
+      u.prism.value += ((now === "net" ? 1 : 0) - u.prism.value) * (1 - Math.exp(-dt * 3));
+      wires.visible = u.prism.value > 0.01;
+      if (!wires.visible) u.prism.value = 0;
+    }
     if (id !== now && shapes[id]) morph(id);
     if (core.burst) {
       u.burst.value = 0.9 * calm;
@@ -339,7 +441,7 @@ function start() {
     shared.time.value += dt * calm;
     shared.level.value += ((core.level || 0) - shared.level.value) * (1 - Math.exp(-dt * 14));
     shared.think.value += ((thinking ? 1 : 0) - shared.think.value) * ease;
-    u.mixv.value = Math.min(1, u.mixv.value + dt / (thinking ? 0.7 : 1.2));
+    u.mixv.value = Math.min(1, u.mixv.value + dt / (thinking ? 0.7 : opening !== null ? 0.95 : 1.2));
     u.burst.value *= Math.exp(-dt * 3.2);
     color.lerp(wanted.set(core.color), ease * 0.8);
 
@@ -374,6 +476,7 @@ function start() {
     sway += (-tilt.y * 0.2 + (thinking ? Math.sin(rot * 0.4) * 0.5 : 0) - sway) * ease;
     cloud.rotation.x = sway + lean;
     heart.rotation.set(cloud.rotation.x, cloud.rotation.y, 0);
+    wires.rotation.copy(cloud.rotation);
     u.mouse.value.lerp(mouse, mouse.x > 90 || u.mouse.value.x > 90 ? 1 : 0.2);
     renderer.render(scene, camera);
   }
