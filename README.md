@@ -1,4 +1,4 @@
-# Jhatpat AI
+# NeuroStack AI
 
 A simple test website with 9 AI tools: summary, Hindi-English translation, grammar, quiz, email/message, resume/bio, voice to text, video script, hashtags.
 
